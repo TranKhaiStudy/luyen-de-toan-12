@@ -224,12 +224,20 @@
       margin: 8px 0;
       font-size: 0.88rem;
     }
-    .exp-table th, .exp-table td {
+    .exp-table th, .exp-table td, .q-stem table th, .q-stem table td {
       border: 1px solid #cbd5e1;
-      padding: 5px 6px;
+      padding: 5px 7px;
       text-align: center;
     }
-    .exp-table th { background: var(--brand-soft); color: var(--brand-dark); }
+    .exp-table th, .q-stem table th { background: var(--brand-soft); color: var(--brand-dark); }
+    .q-stem table {
+      width: 100%;
+      max-width: 620px;
+      border-collapse: collapse;
+      margin: 8px auto;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
 
     .mc-grid {
       display: grid;
