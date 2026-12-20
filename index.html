@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script src="./exams_data.js"></script>
+  <script src="./exams_data.js?v=3"></script>
+  <script src="./english_exams.js?v=1"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -198,6 +199,18 @@
     .q-flex { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
     .q-stem { flex: 1 1 320px; }
     .q-svg { flex: 0 0 auto; max-width: 100%; }
+    .q-svg > svg, .q-stem > svg, .q-stem > div > svg {
+      width: 260px;
+      max-width: 100%;
+      height: auto;
+      display: block;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    .q-stem > svg.graph-svg, .q-stem > div > svg.graph-svg {
+      width: auto;
+    }
     .graph-svg {
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -342,6 +355,40 @@
     .bar-track { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 3px; }
     .bar-fill { height: 100%; border-radius: 999px; }
 
+    .passage-box {
+      background: #fffafa;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--brand);
+      border-radius: 8px;
+      padding: 12px 15px;
+      margin: 12px 0 10px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    .passage-title {
+      font-weight: 800;
+      color: var(--brand-dark);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
     dialog {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -384,6 +431,10 @@
         <div style="font-size:0.86rem;color:var(--muted);font-weight:600;">
           Tổng cộng: <b style="color:var(--brand-dark);">11 đề thi</b>
         </div>
+      </div>
+      <div class="tab-bar" role="tablist" aria-label="Chọn môn học">
+        <button type="button" class="tab-btn active" id="tab-math" role="tab" aria-selected="true">Toán 12 (15 đề)</button>
+        <button type="button" class="tab-btn" id="tab-en" role="tab" aria-selected="false">Tiếng Anh 12 (10 đề)</button>
       </div>
       <div class="exam-grid" id="exam-grid"></div>
     </section>
@@ -456,7 +507,9 @@
 
   <script>
     const SUITE = window.EXAM_SUITE;
+    const EN_SUITE = window.ENGLISH_SUITE;
     const state = {
+      subject: 'math',
       exam: null,
       ansP1: {},
       ansP2: {},
@@ -516,10 +569,11 @@
 
       const grid = document.getElementById('exam-grid');
       grid.innerHTML = '';
-      SUITE.exams.forEach(ex => {
-        const badgeCls = ex.id === 'hn_1205' ? 'badge badge-blue' : (ex.num > 5 ? 'badge badge-amber' : 'badge');
+      const activeList = state.subject === 'en' ? EN_SUITE.exams : SUITE.exams;
+      activeList.forEach(ex => {
+        const badgeCls = ex.id === 'hn_1205' ? 'badge badge-blue' : (state.subject === 'en' ? 'badge badge-blue' : (ex.num > 5 ? 'badge badge-amber' : 'badge'));
         const best = getBestScore(ex.id);
-        const totalQ = ex.part1.length + ex.part2.length + ex.part3.length;
+        const totalQ = state.subject === 'en' ? ex.questions.length : (ex.part1.length + ex.part2.length + ex.part3.length);
         const card = document.createElement('div');
         card.className = 'exam-card';
         card.innerHTML = `
@@ -580,7 +634,8 @@
     }
 
     function startExam(examId) {
-      const ex = SUITE.exams.find(e => e.id === examId);
+      const activeList = state.subject === 'en' ? EN_SUITE.exams : SUITE.exams;
+      const ex = activeList.find(e => e.id === examId);
       state.exam = ex;
       state.ansP1 = {};
       state.ansP2 = {};
@@ -597,9 +652,21 @@
       resultPanel.classList.add('hidden');
       topSub.textContent = `${ex.title} • Mã ${ex.code} • ${ex.durationMins} phút`;
 
-      document.getElementById('p1-hdr').textContent = `PHẦN I. Trắc nghiệm nhiều phương án (${ex.part1.length} câu)`;
-      document.getElementById('p2-hdr').textContent = `PHẦN II. Trắc nghiệm Đúng / Sai (${ex.part2.length} câu)`;
-      document.getElementById('p3-hdr').textContent = `PHẦN III. Trả lời ngắn (${ex.part3.length} câu)`;
+      if (state.subject === 'en') {
+        document.getElementById('p1-hdr').textContent = `PHẦN TRẮC NGHIỆM TIẾNG ANH (${ex.questions.length} câu)`;
+        document.getElementById('p2-hdr').classList.add('hidden');
+        document.getElementById('p2-list').classList.add('hidden');
+        document.getElementById('p3-hdr').classList.add('hidden');
+        document.getElementById('p3-list').classList.add('hidden');
+      } else {
+        document.getElementById('p1-hdr').textContent = `PHẦN I. Trắc nghiệm nhiều phương án (${ex.part1.length} câu)`;
+        document.getElementById('p2-hdr').classList.remove('hidden');
+        document.getElementById('p2-list').classList.remove('hidden');
+        document.getElementById('p3-hdr').classList.remove('hidden');
+        document.getElementById('p3-list').classList.remove('hidden');
+        document.getElementById('p2-hdr').textContent = `PHẦN II. Trắc nghiệm Đúng / Sai (${ex.part2.length} câu)`;
+        document.getElementById('p3-hdr').textContent = `PHẦN III. Trả lời ngắn (${ex.part3.length} câu)`;
+      }
 
       renderExamQuestions();
       updateTimerUI();
@@ -610,14 +677,16 @@
     function renderExamQuestions() {
       const ex = state.exam;
 
-      // Part 1
+      // Part 1 (hoặc toàn bộ câu Tiếng Anh)
+      const p1Arr = state.subject === 'en' ? ex.questions : ex.part1;
       const p1List = document.getElementById('p1-list');
-      p1List.innerHTML = ex.part1.map(q => {
+      p1List.innerHTML = p1Arr.map(q => {
         const chosen = state.ansP1[q.num];
         const showEval = state.submitted || (state.instant && chosen);
         const isRight = chosen === q.correct;
         if (state.submitted && state.filterWrong && isRight) return '';
 
+        const passageHtml = q.passage ? `<div class="passage-box"><div class="passage-title">${q.passage.title}</div>${q.passage.html}</div>` : '';
         const cls = showEval ? (isRight ? 'is-correct' : 'is-wrong') : '';
         const badge = showEval
           ? `<span class="badge" style="${isRight ? 'background:var(--ok-soft);color:var(--ok);border-color:#86efac;' : ''}">${isRight ? '✓ Đúng' : (chosen ? `✗ Sai (${chosen} → ${q.correct})` : `Bỏ trống (${q.correct})`)}</span>`
@@ -637,6 +706,7 @@
         }).join('');
 
         return `
+          ${passageHtml}
           <div class="q-box ${cls}" id="card-p1-${q.num}">
             <div class="q-top"><span class="q-title">Câu ${q.num}.</span>${badge}</div>
             <div class="q-flex">
@@ -649,7 +719,15 @@
         `;
       }).join('');
 
-      // Part 2
+      // Part 2 & Part 3 (chỉ hiện cho Toán)
+      if (state.subject === 'en') {
+        document.getElementById('p2-list').innerHTML = '';
+        document.getElementById('p3-list').innerHTML = '';
+        bindQuestionEvents();
+        renderNavigator();
+        renderMath();
+        return;
+      }
       const p2List = document.getElementById('p2-list');
       p2List.innerHTML = ex.part2.map(q => {
         const userObj = state.ansP2[q.num] || {};
@@ -773,9 +851,10 @@
       const nav = document.getElementById('nav-grid');
       let html = '';
       let doneCount = 0;
-      const totalQ = ex.part1.length + ex.part2.length + ex.part3.length;
+      const p1Arr = state.subject === 'en' ? ex.questions : ex.part1;
+      const totalQ = state.subject === 'en' ? ex.questions.length : (ex.part1.length + ex.part2.length + ex.part3.length);
 
-      ex.part1.forEach(q => {
+      p1Arr.forEach(q => {
         const chosen = state.ansP1[q.num];
         if (chosen) doneCount++;
         let cls = chosen ? 'done' : '';
@@ -783,25 +862,27 @@
         html += `<button type="button" class="nav-btn ${cls}" onclick="document.getElementById('card-p1-${q.num}')?.scrollIntoView({behavior:'smooth',block:'center'})">${q.num}</button>`;
       });
 
-      ex.part2.forEach(q => {
-        const obj = state.ansP2[q.num] || {};
-        const cnt = Object.keys(obj).length;
-        if (cnt === 4) doneCount++;
-        let cls = cnt === 4 ? 'done' : '';
-        if (state.submitted) {
-          const right = q.items.filter(it => obj[it.key] === it.correct).length;
-          cls = right === 4 ? 'ok' : 'bad';
-        }
-        html += `<button type="button" class="nav-btn ${cls}" onclick="document.getElementById('card-p2-${q.num}')?.scrollIntoView({behavior:'smooth',block:'center'})">II.${q.num}</button>`;
-      });
+      if (state.subject !== 'en') {
+        ex.part2.forEach(q => {
+          const obj = state.ansP2[q.num] || {};
+          const cnt = Object.keys(obj).length;
+          if (cnt === 4) doneCount++;
+          let cls = cnt === 4 ? 'done' : '';
+          if (state.submitted) {
+            const right = q.items.filter(it => obj[it.key] === it.correct).length;
+            cls = right === 4 ? 'ok' : 'bad';
+          }
+          html += `<button type="button" class="nav-btn ${cls}" onclick="document.getElementById('card-p2-${q.num}')?.scrollIntoView({behavior:'smooth',block:'center'})">II.${q.num}</button>`;
+        });
 
-      ex.part3.forEach(q => {
-        const raw = (state.ansP3[q.num] || '').trim();
-        if (raw) doneCount++;
-        let cls = raw ? 'done' : '';
-        if (state.submitted) cls = checkP3(raw, q.correct) ? 'ok' : 'bad';
-        html += `<button type="button" class="nav-btn ${cls}" onclick="document.getElementById('card-p3-${q.num}')?.scrollIntoView({behavior:'smooth',block:'center'})">III.${q.num}</button>`;
-      });
+        ex.part3.forEach(q => {
+          const raw = (state.ansP3[q.num] || '').trim();
+          if (raw) doneCount++;
+          let cls = raw ? 'done' : '';
+          if (state.submitted) cls = checkP3(raw, q.correct) ? 'ok' : 'bad';
+          html += `<button type="button" class="nav-btn ${cls}" onclick="document.getElementById('card-p3-${q.num}')?.scrollIntoView({behavior:'smooth',block:'center'})">III.${q.num}</button>`;
+        });
+      }
 
       nav.innerHTML = html;
       document.getElementById('progress-txt').textContent = `Đã hoàn thành: ${doneCount}/${totalQ} câu`;
@@ -812,56 +893,64 @@
       state.submitted = true;
       const ex = state.exam;
 
+      const skillMap = state.subject === 'en' ? EN_SUITE.skills : SUITE.skills;
       const skillStats = {};
-      Object.keys(SUITE.skills).forEach(k => skillStats[k] = { earned: 0, max: 0, wrong: [] });
+      Object.keys(skillMap).forEach(k => skillStats[k] = { earned: 0, max: 0, wrong: [] });
 
-      let p1Pts = 0, p1Right = 0;
-      ex.part1.forEach(q => {
+      let p1Pts = 0, p1Right = 0, p2Pts = 0, p3Pts = 0, p3Right = 0;
+      const p1Arr = state.subject === 'en' ? ex.questions : ex.part1;
+      p1Arr.forEach(q => {
         skillStats[q.skill].max += 0.25;
         if (state.ansP1[q.num] === q.correct) {
           p1Pts += 0.25;
           p1Right++;
           skillStats[q.skill].earned += 0.25;
         } else {
-          skillStats[q.skill].wrong.push(`P1-C${q.num}`);
+          skillStats[q.skill].wrong.push(`Q${q.num}`);
         }
       });
 
-      let p2Pts = 0;
-      const dsTable = [0, 0.1, 0.25, 0.5, 1.0];
-      ex.part2.forEach(q => {
-        const obj = state.ansP2[q.num] || {};
-        const right = q.items.filter(it => obj[it.key] === it.correct).length;
-        const pts = dsTable[right];
-        p2Pts += pts;
-        skillStats[q.skill].max += 1.0;
-        skillStats[q.skill].earned += pts;
-        if (right < 4) skillStats[q.skill].wrong.push(`P2-C${q.num}(${right}/4)`);
-      });
+      if (state.subject !== 'en') {
+        const dsTable = [0, 0.1, 0.25, 0.5, 1.0];
+        ex.part2.forEach(q => {
+          const obj = state.ansP2[q.num] || {};
+          const right = q.items.filter(it => obj[it.key] === it.correct).length;
+          const pts = dsTable[right];
+          p2Pts += pts;
+          skillStats[q.skill].max += 1.0;
+          skillStats[q.skill].earned += pts;
+          if (right < 4) skillStats[q.skill].wrong.push(`P2-C${q.num}(${right}/4)`);
+        });
 
-      let p3Pts = 0, p3Right = 0;
-      ex.part3.forEach(q => {
-        skillStats[q.skill].max += 0.5;
-        if (checkP3((state.ansP3[q.num] || '').trim(), q.correct)) {
-          p3Pts += 0.5;
-          p3Right++;
-          skillStats[q.skill].earned += 0.5;
-        } else {
-          skillStats[q.skill].wrong.push(`P3-C${q.num}`);
-        }
-      });
+        ex.part3.forEach(q => {
+          skillStats[q.skill].max += 0.5;
+          if (checkP3((state.ansP3[q.num] || '').trim(), q.correct)) {
+            p3Pts += 0.5;
+            p3Right++;
+            skillStats[q.skill].earned += 0.5;
+          } else {
+            skillStats[q.skill].wrong.push(`P3-C${q.num}`);
+          }
+        });
+      }
 
       const total = Math.round((p1Pts + p2Pts + p3Pts) * 100) / 100;
       const usedSec = Math.max(0, state.totalSec - state.remSec);
       saveBestScore(ex.id, total);
 
-      document.getElementById('score-grid').innerHTML = `
-        <div class="stat-card"><div class="stat-num">${total.toFixed(2).replace('.', ',')} / 10</div><div class="stat-lbl">Tổng điểm</div></div>
-        <div class="stat-card"><div class="stat-num">${p1Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần I (${p1Right}/${ex.part1.length})</div></div>
-        <div class="stat-card"><div class="stat-num">${p2Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần II (Đúng/Sai)</div></div>
-        <div class="stat-card"><div class="stat-num">${p3Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần III (${p3Right}/${ex.part3.length})</div></div>
-        <div class="stat-card"><div class="stat-num">${fmtTime(usedSec)}</div><div class="stat-lbl">Thời gian làm</div></div>
-      `;
+      document.getElementById('score-grid').innerHTML = state.subject === 'en'
+        ? `
+          <div class="stat-card"><div class="stat-num">${total.toFixed(2).replace('.', ',')} / 10</div><div class="stat-lbl">Tổng điểm</div></div>
+          <div class="stat-card"><div class="stat-num">${p1Right} / ${ex.questions.length}</div><div class="stat-lbl">Số câu đúng</div></div>
+          <div class="stat-card"><div class="stat-num">${fmtTime(usedSec)}</div><div class="stat-lbl">Thời gian làm</div></div>
+        `
+        : `
+          <div class="stat-card"><div class="stat-num">${total.toFixed(2).replace('.', ',')} / 10</div><div class="stat-lbl">Tổng điểm</div></div>
+          <div class="stat-card"><div class="stat-num">${p1Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần I (${p1Right}/${ex.part1.length})</div></div>
+          <div class="stat-card"><div class="stat-num">${p2Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần II (Đúng/Sai)</div></div>
+          <div class="stat-card"><div class="stat-num">${p3Pts.toFixed(2).replace('.', ',')}</div><div class="stat-lbl">Phần III (${p3Right}/${ex.part3.length})</div></div>
+          <div class="stat-card"><div class="stat-num">${fmtTime(usedSec)}</div><div class="stat-lbl">Thời gian làm</div></div>
+        `;
 
       let barsHtml = '';
       const weak = [];
@@ -869,7 +958,7 @@
         if (st.max === 0) return;
         const pct = Math.round((st.earned / st.max) * 100);
         const color = pct >= 80 ? '#16a34a' : pct >= 55 ? '#d97706' : '#dc2626';
-        const info = SUITE.skills[k];
+        const info = skillMap[k];
         barsHtml += `
           <div style="margin-bottom:9px;">
             <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
@@ -939,10 +1028,12 @@
     document.getElementById('submit-trigger-btn').addEventListener('click', () => {
       if (state.submitted) return;
       const ex = state.exam;
-      const totalQ = ex.part1.length + ex.part2.length + ex.part3.length;
+      const totalQ = state.subject === 'en' ? ex.questions.length : (ex.part1.length + ex.part2.length + ex.part3.length);
       let done = Object.keys(state.ansP1).length;
-      ex.part2.forEach(q => { if (Object.keys(state.ansP2[q.num] || {}).length === 4) done++; });
-      ex.part3.forEach(q => { if ((state.ansP3[q.num] || '').trim()) done++; });
+      if (state.subject !== 'en') {
+        ex.part2.forEach(q => { if (Object.keys(state.ansP2[q.num] || {}).length === 4) done++; });
+        ex.part3.forEach(q => { if ((state.ansP3[q.num] || '').trim()) done++; });
+      }
       document.getElementById('dlg-msg').textContent = done < totalQ
         ? `Bạn mới hoàn thành ${done}/${totalQ} câu. Bạn có chắc muốn nộp bài ngay không?`
         : `Bạn đã làm đủ ${totalQ}/${totalQ} câu. Nhấn "Nộp bài ngay" để xem điểm và lời giải chi tiết.`;
@@ -952,6 +1043,19 @@
       const val = submitDialog.returnValue;
       submitDialog.returnValue = '';
       if (val === 'confirm') gradeExam();
+    });
+
+    document.getElementById('tab-math').addEventListener('click', () => {
+      state.subject = 'math';
+      document.getElementById('tab-math').classList.add('active');
+      document.getElementById('tab-en').classList.remove('active');
+      renderLobby();
+    });
+    document.getElementById('tab-en').addEventListener('click', () => {
+      state.subject = 'en';
+      document.getElementById('tab-en').classList.add('active');
+      document.getElementById('tab-math').classList.remove('active');
+      renderLobby();
     });
 
     window.addEventListener('load', () => {
