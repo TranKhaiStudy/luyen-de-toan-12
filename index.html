@@ -359,11 +359,31 @@
       background: #fffafa;
       border: 1px solid #fecaca;
       border-left: 4px solid var(--brand);
-      border-radius: 8px;
-      padding: 12px 15px;
-      margin: 12px 0 10px;
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin: 0;
       font-size: 0.95rem;
-      line-height: 1.6;
+      line-height: 1.65;
+    }
+    .en-split-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      margin: 12px 0 18px;
+    }
+    .en-split-passage {
+      position: sticky;
+      top: 74px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+    .en-split-questions .mc-grid {
+      grid-template-columns: 1fr;
+    }
+    @media (max-width: 960px) {
+      .en-split-group { grid-template-columns: 1fr; }
+      .en-split-passage { position: static; max-height: none; }
     }
     .passage-title {
       font-weight: 800;
@@ -677,16 +697,15 @@
     function renderExamQuestions() {
       const ex = state.exam;
 
-      // Part 1 (hoặc toàn bộ câu Tiếng Anh)
+      // Part 1 (hoặc toàn bộ câu Tiếng Anh với chia 2 cột cho Đọc điền & Đọc hiểu)
       const p1Arr = state.subject === 'en' ? ex.questions : ex.part1;
       const p1List = document.getElementById('p1-list');
-      p1List.innerHTML = p1Arr.map(q => {
+
+      const renderMcCard = (q) => {
         const chosen = state.ansP1[q.num];
         const showEval = state.submitted || (state.instant && chosen);
         const isRight = chosen === q.correct;
         if (state.submitted && state.filterWrong && isRight) return '';
-
-        const passageHtml = q.passage ? `<div class="passage-box"><div class="passage-title">${q.passage.title}</div>${q.passage.html}</div>` : '';
         const cls = showEval ? (isRight ? 'is-correct' : 'is-wrong') : '';
         const badge = showEval
           ? `<span class="badge" style="${isRight ? 'background:var(--ok-soft);color:var(--ok);border-color:#86efac;' : ''}">${isRight ? '✓ Đúng' : (chosen ? `✗ Sai (${chosen} → ${q.correct})` : `Bỏ trống (${q.correct})`)}</span>`
@@ -704,9 +723,7 @@
             </label>
           `;
         }).join('');
-
         return `
-          ${passageHtml}
           <div class="q-box ${cls}" id="card-p1-${q.num}">
             <div class="q-top"><span class="q-title">Câu ${q.num}.</span>${badge}</div>
             <div class="q-flex">
@@ -717,7 +734,28 @@
             ${showEval ? `<div class="sol-box">${q.solution}</div>` : ''}
           </div>
         `;
-      }).join('');
+      };
+
+      if (state.subject === 'en') {
+        const standalone = p1Arr.filter(q => q.num <= 20).map(renderMcCard).join('');
+        const buildSplitGroup = (startNum, endNum) => {
+          const slice = p1Arr.filter(q => q.num >= startNum && q.num <= endNum);
+          const pObj = slice.find(q => q.passage)?.passage;
+          const qHtml = slice.map(renderMcCard).join('');
+          if (!qHtml.trim() && !pObj) return '';
+          return `
+            <div class="en-split-group">
+              <div class="en-split-passage">
+                <div class="passage-box"><div class="passage-title">${pObj ? pObj.title : ''}</div>${pObj ? pObj.html : ''}</div>
+              </div>
+              <div class="en-split-questions">${qHtml || '<div class="q-box" style="color:var(--ok);font-weight:700;">Bạn đã làm đúng hết nhóm câu này!</div>'}</div>
+            </div>
+          `;
+        };
+        p1List.innerHTML = standalone + buildSplitGroup(21, 26) + buildSplitGroup(27, 32) + buildSplitGroup(33, 40);
+      } else {
+        p1List.innerHTML = p1Arr.map(renderMcCard).join('');
+      }
 
       // Part 2 & Part 3 (chỉ hiện cho Toán)
       if (state.subject === 'en') {
